@@ -4,6 +4,18 @@ import { Logo, Icon } from './ui.jsx'
 
 // Usernames are turned into a private placeholder email so Supabase password auth can be used.
 const emailFor = (n) => `${n.trim().toLowerCase()}@kringle.app`
+function PasswordInput({ id, value, onChange, placeholder, autoComplete }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="pw-wrap">
+      <input id={id} type={show ? 'text' : 'password'} value={value} placeholder={placeholder}
+        autoComplete={autoComplete} autoCapitalize="off" spellCheck="false" onChange={onChange} />
+      <button type="button" className="eye" onClick={() => setShow(!show)} aria-pressed={show}
+        aria-label={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
+    </div>
+  )
+}
+
 const HINT = '3 to 16 letters, numbers or underscores.'
 
 export default function SignIn({ onDone, invited }) {
@@ -107,7 +119,7 @@ export default function SignIn({ onDone, invited }) {
 
         <div className="stack tight">
           <label htmlFor="password" className="strong">Password</label>
-          <input id="password" type="password" value={pw} placeholder={signup ? 'At least 6 characters' : 'Your password'}
+          <PasswordInput id="password" value={pw} placeholder={signup ? 'At least 6 characters' : 'Your password'}
             autoComplete={signup ? 'new-password' : 'current-password'} onChange={(e) => setPw(e.target.value)} />
           {pwShort && <div className="status" style={{ color: 'var(--berry-dk)' }}><Icon name="x" size={16} stroke={2.6} /><span>At least 6 characters.</span></div>}
         </div>
@@ -115,7 +127,7 @@ export default function SignIn({ onDone, invited }) {
         {signup && (
           <div className="stack tight">
             <label htmlFor="password2" className="strong">Confirm password</label>
-            <input id="password2" type="password" value={pw2} placeholder="Type it again" autoComplete="new-password"
+            <PasswordInput id="password2" value={pw2} placeholder="Type it again" autoComplete="new-password"
               onChange={(e) => setPw2(e.target.value)} />
             {pwMismatch && <div className="status" style={{ color: 'var(--berry-dk)' }}><Icon name="x" size={16} stroke={2.6} /><span>Passwords do not match.</span></div>}
           </div>
