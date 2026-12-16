@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase, errText, useLive } from './lib.js'
+import { supabase, errText, useLive, inviteLink } from './lib.js'
 import { Icon, Sheet } from './ui.jsx'
 import Alerts from './Alerts.jsx'
 
@@ -200,6 +200,20 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
     else flash('Your browser blocked the new tab. Allow pop-ups and try again.')
   }
 
+  async function share() {
+    const url = inviteLink(room.code)
+    const text = `Join my room "${room.name}" on Secret Elf`
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Secret Elf', text, url }); return }
+    } catch (e) { if (e && e.name === 'AbortError') return }
+    try {
+      await navigator.clipboard.writeText(url)
+      flash('Invite link copied. Send it to your friends.')
+    } catch (e) {
+      window.prompt('Copy this invite link:', url)
+    }
+  }
+
   if (!room) return <main className="page muted">Loading…</main>
   const isOwner = room.owner_id === me.id
 
@@ -211,6 +225,7 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
           <h1 className="serif big">{room.name}</h1>
           <div className="muted small">Code <strong className="code">{room.code}</strong> · Owner {isOwner ? 'You' : ownerName}</div>
         </div>
+        <button className="btn outline" onClick={share}><Icon name="share" /> Share link</button>
         <button className="btn outline" onClick={openDrive}><Icon name="upload" /> Upload task video</button>
       </div>
 

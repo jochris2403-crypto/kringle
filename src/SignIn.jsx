@@ -6,7 +6,7 @@ import { Logo, Icon } from './ui.jsx'
 const emailFor = (n) => `${n.trim().toLowerCase()}@kringle.app`
 const HINT = '3 to 16 letters, numbers or underscores.'
 
-export default function SignIn({ onDone }) {
+export default function SignIn({ onDone, invited }) {
   const [mode, setMode] = useState('signup') // signup | signin
   const [name, setName] = useState('')
   const [display, setDisplay] = useState('')
@@ -71,6 +71,7 @@ export default function SignIn({ onDone }) {
         <div>
           <h1 className="serif big">Tasks, given quietly.</h1>
           <p className="muted">Everyone sees who a task is for. Only you see who gave it.</p>
+          {invited && <div className="invite-note"><Icon name="gift" size={18} stroke={2} /><span>You have been invited to a room. Sign in or create an account and you will join it automatically.</span></div>}
         </div>
 
         <div className="seg" role="group" aria-label="Sign in or create account">

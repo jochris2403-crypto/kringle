@@ -11,6 +11,7 @@ A minimal, Christmas-themed web app for groups. Create or join rooms, give each 
 | Requirement | How |
 |---|---|
 | Sign in with a unique name | Username + password. The name is checked live: "available" or "taken". Database enforces uniqueness (case-insensitive). |
+| Share link | **Share link** in a room copies (or shares) a link like `…/kringle/#join=ABC-1234`. Opening it asks signed-out people to sign in or create an account, then joins the room automatically. Signed-in people join straight away. |
 | Rooms | Create a room (gets a code like `ABC-1234`) or join with a code. Once joined, members cannot leave; they can go back to the room list and open other rooms. |
 | Tasks, anyone to anyone | Pick a person and write the task yourself. Never random. |
 | Task panel + filters | All tasks, For me, By me, Others. |

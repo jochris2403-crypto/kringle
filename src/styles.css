@@ -103,6 +103,7 @@ h2.serif{font-size:20px}
 .toast-wrap{position:fixed;left:0;right:0;bottom:80px;display:flex;justify-content:center;padding:0 16px;pointer-events:none;z-index:40}
 .toast{max-width:460px;background:var(--pine);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-weight:500}
 .fab{position:fixed;right:16px;bottom:84px;height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:var(--berry);color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(168,35,43,.35);z-index:5}
+.invite-note{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:12px;background:#F6EBCF;color:#6B4F10;font-size:14px;font-weight:500}.invite-note svg{flex:none;margin-top:2px}
 .only-mobile{display:none}
 @media (max-width:759px){
   .only-desktop{display:none!important}

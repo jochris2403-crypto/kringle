@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase, configured, useLive } from './lib.js'
+import { supabase, configured, useLive, captureInvite, getInvite, clearInvite } from './lib.js'
 import { Logo, Icon } from './ui.jsx'
 import SignIn from './SignIn.jsx'
 import Home from './Home.jsx'
 import Room from './Room.jsx'
 import Alerts from './Alerts.jsx'
 import NameGate from './NameGate.jsx'
+
+captureInvite()
 
 export default function App() {
   const [boot, setBoot] = useState(true)
@@ -14,6 +16,8 @@ export default function App() {
   const [notifs, setNotifs] = useState([])
   const [toast, setToast] = useState('')
   const timer = useRef()
+  const [invite, setInvite] = useState(getInvite())
+  const joining = useRef(false)
 
   const flash = useCallback((m) => {
     setToast(m); clearTimeout(timer.current)
@@ -39,6 +43,27 @@ export default function App() {
   useEffect(() => { loadNotifs() }, [loadNotifs])
   useLive('notifs-' + (me ? me.id : 'none'), me ? [{ table: 'notifications', filter: `user_id=eq.${me.id}` }] : [], loadNotifs)
 
+  // After signing in (or if already signed in), an invite link joins the room straight away.
+  useEffect(() => {
+    if (!invite || !me || !me.display_name || joining.current) return
+    joining.current = true
+    ;(async () => {
+      const { data, error } = await supabase.rpc('join_room', { p_code: invite })
+      let id = data
+      if (error && /already in this room/i.test(error.message)) {
+        const r = await supabase.from('rooms').select('id').eq('code', invite).maybeSingle()
+        id = r.data && r.data.id
+        if (id) flash('Welcome back to the room.')
+      } else if (error) {
+        flash(error.message)
+      } else {
+        flash('You joined the room.')
+      }
+      clearInvite(); setInvite(null); joining.current = false
+      if (id) setView({ name: 'room', roomId: id, tab: 'tasks' })
+    })()
+  }, [invite, me, flash])
+
   async function signOut() {
     await supabase.auth.signOut()
     setMe(null); setNotifs([]); setView({ name: 'home' })
@@ -62,7 +87,7 @@ export default function App() {
   return (
     <>
       <div className="garland" />
-      {!me ? <SignIn onDone={loadMe} /> : !me.display_name ? <NameGate username={me.username} onDone={loadMe} /> : (
+      {!me ? <SignIn onDone={loadMe} invited={!!invite} /> : !me.display_name ? <NameGate username={me.username} onDone={loadMe} /> : (
         <>
           <header className="topbar">
             <button className="brand" onClick={() => setView({ name: 'home' })} aria-label="Go to my rooms">
