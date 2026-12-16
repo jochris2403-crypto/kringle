@@ -9,6 +9,7 @@ const HINT = '3 to 16 letters, numbers or underscores.'
 export default function SignIn({ onDone }) {
   const [mode, setMode] = useState('signup') // signup | signin
   const [name, setName] = useState('')
+  const [display, setDisplay] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [status, setStatus] = useState('idle') // idle | checking | ok | bad
@@ -39,7 +40,7 @@ export default function SignIn({ onDone }) {
   const pwShort = signup && pw.length > 0 && pw.length < 6
   const pwMismatch = signup && pw2.length > 0 && pw !== pw2
   const ready = signup
-    ? status === 'ok' && pw.length >= 6 && pw === pw2
+    ? status === 'ok' && display.trim().length > 0 && pw.length >= 6 && pw === pw2
     : name.trim().length >= 3 && pw.length > 0
 
   async function submit(e) {
@@ -52,7 +53,7 @@ export default function SignIn({ onDone }) {
         const { data, error } = await supabase.auth.signUp({ email: emailFor(n), password: pw })
         if (error) throw new Error(/registered/i.test(error.message) ? `@${n} is taken. Try another name.` : error.message)
         if (!data.session) throw new Error('Sign-ups need "Confirm email" switched off in Supabase (see README).')
-        const { error: e2 } = await supabase.rpc('claim_username', { p: n })
+        const { error: e2 } = await supabase.rpc('claim_username', { p: n, p_display: display.trim() })
         if (e2) { await supabase.auth.signOut(); throw e2 }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: emailFor(n), password: pw })
@@ -93,6 +94,15 @@ export default function SignIn({ onDone }) {
             </div>
           )}
         </div>
+
+        {signup && (
+          <div className="stack tight">
+            <label htmlFor="display" className="strong">Display name</label>
+            <input id="display" value={display} maxLength={30} placeholder="The name others will see" autoComplete="nickname"
+              onChange={(e) => setDisplay(e.target.value)} />
+            <span className="muted small">Shown in rooms, chat and tasks. Your username is only for signing in.</span>
+          </div>
+        )}
 
         <div className="stack tight">
           <label htmlFor="password" className="strong">Password</label>

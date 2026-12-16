@@ -24,8 +24,8 @@ function TaskForm({ roomId, others, flash, onDone }) {
     const { error } = await supabase.rpc('create_task', { p_room: roomId, p_receiver: to, p_title: text })
     setBusy(false)
     if (error) return setErr(errText(error))
-    const name = others.find((m) => m.id === to)?.username
-    flash(`Task sent to @${name}. They have been notified.`)
+    const name = others.find((m) => m.id === to)?.name
+    flash(`Task sent to ${name}. They have been notified.`)
     setTo(''); setText(''); setErr(''); onDone && onDone()
   }
   return (
@@ -34,7 +34,7 @@ function TaskForm({ roomId, others, flash, onDone }) {
         <label className="muted strong small field-to">To
           <select value={to} onChange={(e) => setTo(e.target.value)}>
             <option value="">Choose a person</option>
-            {others.map((m) => <option key={m.id} value={m.id}>@{m.username}</option>)}
+            {others.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
         <label className="muted strong small field-text">Task
@@ -67,7 +67,7 @@ function Tasks({ me, roomId, members, flash }) {
   useEffect(() => { load() }, [load])
   useLive('tasks-' + roomId, [{ table: 'tasks', filter: `room_id=eq.${roomId}` }], load)
 
-  const nameOf = (id) => members.find((m) => m.id === id)?.username || 'someone'
+  const nameOf = (id) => members.find((m) => m.id === id)?.name || 'someone'
   const others = members.filter((m) => m.id !== me.id)
   const match = {
     all: () => true,
@@ -112,7 +112,7 @@ function Tasks({ me, roomId, members, flash }) {
             </div>
             <div className="serif task-title">{t.title}</div>
             <div className="row wrap small muted meta">
-              <span>To <strong>{mineTo ? 'You' : '@' + nameOf(t.receiver_id)}</strong></span>
+              <span>To <strong>{mineTo ? 'You' : nameOf(t.receiver_id)}</strong></span>
               <span className="row">From {!mineBy && <Icon name="eyeoff" size={15} stroke={2} />} <strong>{mineBy ? 'You' : 'Anonymous'}</strong></span>
             </div>
             {mineTo && !t.done && <button className="btn pine start" onClick={() => complete(t.id)}><Icon name="check" size={18} stroke={2.6} /> Mark as complete</button>}
@@ -132,7 +132,7 @@ function Chat({ me, roomId }) {
   const [text, setText] = useState('')
   const end = useRef()
   const load = useCallback(async () => {
-    const { data } = await supabase.from('messages').select('id, user_id, body, created_at, profiles(username)')
+    const { data } = await supabase.from('messages').select('id, user_id, body, created_at, profiles(username, display_name)')
       .eq('room_id', roomId).order('created_at', { ascending: false }).limit(200)
     setMsgs((data || []).reverse())
   }, [roomId])
@@ -156,7 +156,7 @@ function Chat({ me, roomId }) {
           const mine = m.user_id === me.id
           return (
             <div key={m.id} className={'msg ' + (mine ? 'mine' : '')}>
-              <span className="small muted strong">{mine ? 'You' : '@' + (m.profiles?.username || '?')}</span>
+              <span className="small muted strong">{mine ? 'You' : (m.profiles?.display_name || m.profiles?.username || '?')}</span>
               <div className="bubble">{m.body}</div>
             </div>
           )
@@ -180,16 +180,16 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
   const load = useCallback(async () => {
     const [r, m] = await Promise.all([
       supabase.from('rooms').select('id, name, code, owner_id').eq('id', roomId).maybeSingle(),
-      supabase.from('room_members').select('user_id, profiles(username)').eq('room_id', roomId),
+      supabase.from('room_members').select('user_id, profiles(username, display_name)').eq('room_id', roomId),
     ])
     if (!r.data) return leaveRef.current()
     setRoom(r.data)
-    setMembers((m.data || []).map((x) => ({ id: x.user_id, username: x.profiles?.username || '?' })))
+    setMembers((m.data || []).map((x) => ({ id: x.user_id, name: x.profiles?.display_name || x.profiles?.username || '?' })))
   }, [roomId])
   useEffect(() => { load() }, [load])
   useLive('members-' + roomId, [{ table: 'room_members', filter: `room_id=eq.${roomId}` }], load)
 
-  const ownerName = useMemo(() => (room ? members.find((m) => m.id === room.owner_id)?.username : ''), [room, members])
+  const ownerName = useMemo(() => (room ? members.find((m) => m.id === room.owner_id)?.name : ''), [room, members])
 
   async function openDrive() {
     // The link is only fetched at the moment of the click and is never rendered on the page.
@@ -217,7 +217,7 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
         <button className="icon-btn ring" onClick={onLeave} aria-label="Back to rooms"><Icon name="back" /></button>
         <div className="grow">
           <h1 className="serif big">{room.name}</h1>
-          <div className="muted small">Code <strong className="code">{room.code}</strong> · Owner {isOwner ? 'You' : '@' + ownerName}</div>
+          <div className="muted small">Code <strong className="code">{room.code}</strong> · Owner {isOwner ? 'You' : ownerName}</div>
         </div>
         <button className="btn outline" onClick={openDrive}><Icon name="upload" /> Upload task video</button>
         {!isOwner && <button className="btn leave" onClick={leave}><Icon name="leave" size={16} stroke={2} /> Leave room</button>}
@@ -244,7 +244,7 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
             <div className="row wrap gap">
               {members.map((m) => (
                 <span key={m.id} className={'pill ' + (m.id === me.id ? 'me' : '')}>
-                  @{m.username}{m.id === me.id ? ' (you)' : m.id === room.owner_id ? ' · owner' : ''}
+                  {m.name}{m.id === me.id ? ' (you)' : m.id === room.owner_id ? ' · owner' : ''}
                 </span>
               ))}
             </div>

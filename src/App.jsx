@@ -5,6 +5,7 @@ import SignIn from './SignIn.jsx'
 import Home from './Home.jsx'
 import Room from './Room.jsx'
 import Alerts from './Alerts.jsx'
+import NameGate from './NameGate.jsx'
 
 export default function App() {
   const [boot, setBoot] = useState(true)
@@ -22,7 +23,7 @@ export default function App() {
   const loadMe = useCallback(async () => {
     const { data: s } = await supabase.auth.getSession()
     if (!s.session) { setMe(null); setBoot(false); return }
-    const { data } = await supabase.from('profiles').select('id, username').eq('id', s.session.user.id).maybeSingle()
+    const { data } = await supabase.from('profiles').select('id, username, display_name').eq('id', s.session.user.id).maybeSingle()
     setMe(data || null)
     setBoot(false)
   }, [])
@@ -61,7 +62,7 @@ export default function App() {
   return (
     <>
       <div className="garland" />
-      {!me ? <SignIn onDone={loadMe} /> : (
+      {!me ? <SignIn onDone={loadMe} /> : !me.display_name ? <NameGate username={me.username} onDone={loadMe} /> : (
         <>
           <header className="topbar">
             <button className="brand" onClick={() => setView({ name: 'home' })} aria-label="Go to my rooms">
@@ -73,7 +74,7 @@ export default function App() {
               {unread > 0 && <span className="badge">{unread}</span>}
             </button>
             <div className="userchip">
-              <span>@{me.username}</span>
+              <span>{me.display_name}</span>
               <button onClick={signOut} aria-label="Sign out"><Icon name="leave" size={16} /></button>
             </div>
           </header>

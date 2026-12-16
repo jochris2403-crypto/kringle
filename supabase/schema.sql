@@ -10,6 +10,7 @@ create extension if not exists citext;
 create table profiles (
   id uuid primary key references auth.users on delete cascade,
   username citext unique not null check (username ~ '^[A-Za-z0-9_]{3,16}$'),
+  display_name text not null check (char_length(btrim(display_name)) between 1 and 30),
   created_at timestamptz not null default now()
 );
 
@@ -117,14 +118,16 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function username_available(text) to anon, authenticated;
 
-create function claim_username(p text) returns text
+create function claim_username(p text, p_display text) returns text
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'Please sign in first.'; end if;
   if p !~ '^[A-Za-z0-9_]{3,16}$' then raise exception 'Use 3 to 16 letters, numbers or underscores.'; end if;
+  p_display := btrim(p_display);
+  if char_length(p_display) < 1 or char_length(p_display) > 30 then raise exception 'Display names need 1 to 30 characters.'; end if;
   if exists (select 1 from profiles where id = auth.uid()) then raise exception 'You already have a username.'; end if;
   begin
-    insert into profiles (id, username) values (auth.uid(), p);
+    insert into profiles (id, username, display_name) values (auth.uid(), p, p_display);
   exception when unique_violation then
     raise exception '@% is taken. Try another name.', p;
   end;
@@ -210,11 +213,19 @@ begin
   if v_task.done then return; end if;
   update tasks set done = true, completed_at = now() where id = p_task;
   select giver_id into v_giver from task_givers where task_id = p_task;
-  select username::text into v_name from profiles where id = auth.uid();
+  select coalesce(display_name, username::text) into v_name from profiles where id = auth.uid();
   if v_giver is not null then
     insert into notifications (user_id, room_id, kind, body)
-      values (v_giver, v_task.room_id, 'task_done', '@' || v_name || ' finished your task: “' || v_task.title || '”.');
+      values (v_giver, v_task.room_id, 'task_done', v_name || ' finished your task: “' || v_task.title || '”.');
   end if;
+end $$;
+
+create function set_display_name(p_display text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  p_display := btrim(p_display);
+  if char_length(p_display) < 1 or char_length(p_display) > 30 then raise exception 'Display names need 1 to 30 characters.'; end if;
+  update profiles set display_name = p_display where id = auth.uid();
 end $$;
 
 -- ---------- live updates ----------
