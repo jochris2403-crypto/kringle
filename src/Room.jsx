@@ -200,14 +200,6 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
     else flash('Your browser blocked the new tab. Allow pop-ups and try again.')
   }
 
-  async function leave() {
-    if (!window.confirm('Leave this room? You can rejoin later with its code.')) return
-    const { error } = await supabase.rpc('leave_room', { p_room: roomId })
-    if (error) return flash(errText(error))
-    flash('You left the room.')
-    onLeave()
-  }
-
   if (!room) return <main className="page muted">Loading…</main>
   const isOwner = room.owner_id === me.id
 
@@ -220,7 +212,6 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
           <div className="muted small">Code <strong className="code">{room.code}</strong> · Owner {isOwner ? 'You' : ownerName}</div>
         </div>
         <button className="btn outline" onClick={openDrive}><Icon name="upload" /> Upload task video</button>
-        {!isOwner && <button className="btn leave" onClick={leave}><Icon name="leave" size={16} stroke={2} /> Leave room</button>}
       </div>
 
       <nav className="tabs" aria-label="Room sections">

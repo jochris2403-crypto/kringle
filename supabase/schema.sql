@@ -167,15 +167,6 @@ begin
   return v_room.id;
 end $$;
 
-create function leave_room(p_room uuid) returns void
-language plpgsql security definer set search_path = public as $$
-begin
-  if exists (select 1 from rooms where id = p_room and owner_id = auth.uid()) then
-    raise exception 'You own this room, so you cannot leave it.';
-  end if;
-  delete from room_members where room_id = p_room and user_id = auth.uid();
-end $$;
-
 -- Returns the Drive link only to room members, only when they press the button.
 create function get_drive_url(p_room uuid) returns text
 language plpgsql stable security definer set search_path = public as $$

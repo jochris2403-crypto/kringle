@@ -11,7 +11,7 @@ A minimal, Christmas-themed web app for groups. Create or join rooms, give each 
 | Requirement | How |
 |---|---|
 | Sign in with a unique name | Username + password. The name is checked live: "available" or "taken". Database enforces uniqueness (case-insensitive). |
-| Rooms | Create a room (gets a code like `ABC-1234`) or join with a code. Members can leave; the owner cannot. |
+| Rooms | Create a room (gets a code like `ABC-1234`) or join with a code. Once joined, members cannot leave; they can go back to the room list and open other rooms. |
 | Tasks, anyone to anyone | Pick a person and write the task yourself. Never random. |
 | Task panel + filters | All tasks, For me, By me, Others. |
 | "To" is always shown | Every card shows who it is for. |
@@ -55,7 +55,7 @@ The anon key is safe to ship in a public site: access is protected by the row-le
 - **No password reset** (there is no email). A forgotten password means a new account.
 - **Free-tier pause:** Supabase pauses free projects after about a week with no activity. Open the dashboard and press *Restore* if that happens.
 - **Not tested against a live Supabase project yet.** The app builds cleanly, but run through the steps above once and check: sign up, create room, second user joins, give a task, complete it, chat.
-- Owners can't leave their own room (rooms cannot be deleted in this version).
+- Rooms cannot be left or deleted in this version.
 
 ## Files
 
@@ -64,7 +64,7 @@ supabase/schema.sql   Tables, security rules, and the functions the app calls
 src/App.jsx           Session, header, notifications, navigation
 src/SignIn.jsx        Create account / sign in with live username check
 src/Home.jsx          Room list, join and create
-src/Room.jsx          Tasks, chat, members, video button, leave room
+src/Room.jsx          Tasks, chat, members, video button
 src/Alerts.jsx        Notifications
 src/styles.css        Christmas theme, responsive (bottom tab bar on phones)
 ```
