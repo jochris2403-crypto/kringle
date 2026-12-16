@@ -1,0 +1,95 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { supabase, configured, useLive } from './lib.js'
+import { Logo, Icon } from './ui.jsx'
+import SignIn from './SignIn.jsx'
+import Home from './Home.jsx'
+import Room from './Room.jsx'
+import Alerts from './Alerts.jsx'
+
+export default function App() {
+  const [boot, setBoot] = useState(true)
+  const [me, setMe] = useState(null)
+  const [view, setView] = useState({ name: 'home' }) // home | room | alerts
+  const [notifs, setNotifs] = useState([])
+  const [toast, setToast] = useState('')
+  const timer = useRef()
+
+  const flash = useCallback((m) => {
+    setToast(m); clearTimeout(timer.current)
+    timer.current = setTimeout(() => setToast(''), 3800)
+  }, [])
+
+  const loadMe = useCallback(async () => {
+    const { data: s } = await supabase.auth.getSession()
+    if (!s.session) { setMe(null); setBoot(false); return }
+    const { data } = await supabase.from('profiles').select('id, username').eq('id', s.session.user.id).maybeSingle()
+    setMe(data || null)
+    setBoot(false)
+  }, [])
+
+  useEffect(() => { if (configured) loadMe(); else setBoot(false) }, [loadMe])
+
+  const loadNotifs = useCallback(async () => {
+    if (!me) return
+    const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
+    setNotifs(data || [])
+  }, [me])
+
+  useEffect(() => { loadNotifs() }, [loadNotifs])
+  useLive('notifs-' + (me ? me.id : 'none'), me ? [{ table: 'notifications', filter: `user_id=eq.${me.id}` }] : [], loadNotifs)
+
+  async function signOut() {
+    await supabase.auth.signOut()
+    setMe(null); setNotifs([]); setView({ name: 'home' })
+  }
+
+  if (!configured) {
+    return (
+      <main className="center-page"><div className="card signin">
+        <Logo size={48} />
+        <h1 className="serif big">Almost there</h1>
+        <p className="muted">Kringle needs its Supabase keys. Copy <code>.env.example</code> to <code>.env</code>, fill in the two values, and restart. The README has the steps.</p>
+      </div></main>
+    )
+  }
+  if (boot) return <div className="center-page muted">Loading…</div>
+
+  const unread = notifs.filter((n) => !n.read).length
+  const inRoom = view.name === 'room'
+  const goBell = () => (inRoom ? setView({ ...view, tab: 'alerts' }) : setView({ name: 'alerts' }))
+
+  return (
+    <>
+      <div className="garland" />
+      {!me ? <SignIn onDone={loadMe} /> : (
+        <>
+          <header className="topbar">
+            <button className="brand" onClick={() => setView({ name: 'home' })} aria-label="Go to my rooms">
+              <Logo /><span className="serif">Kringle</span>
+            </button>
+            <div className="grow" />
+            <button className="bell" onClick={goBell} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+              <Icon name="bell" />
+              {unread > 0 && <span className="badge">{unread}</span>}
+            </button>
+            <div className="userchip">
+              <span>@{me.username}</span>
+              <button onClick={signOut} aria-label="Sign out"><Icon name="leave" size={16} /></button>
+            </div>
+          </header>
+
+          {view.name === 'home' && <Home me={me} onOpen={(id) => setView({ name: 'room', roomId: id, tab: 'tasks' })} flash={flash} />}
+          {view.name === 'alerts' && (
+            <main className="page"><button className="back-link" onClick={() => setView({ name: 'home' })}><Icon name="back" size={18} /> Back</button>
+              <Alerts notifs={notifs} reload={loadNotifs} /></main>
+          )}
+          {inRoom && (
+            <Room key={view.roomId} me={me} roomId={view.roomId} tab={view.tab} setTab={(tab) => setView({ ...view, tab })}
+              onLeave={() => setView({ name: 'home' })} flash={flash} notifs={notifs} unread={unread} reloadNotifs={loadNotifs} />
+          )}
+        </>
+      )}
+      <div className="toast-wrap" role="status" aria-live="polite">{toast && <div className="toast">{toast}</div>}</div>
+    </>
+  )
+}
