@@ -50,6 +50,14 @@ Open a second private window and create a second account to try tasks, notificat
 
 The anon key is safe to ship in a public site: access is protected by the row-level-security rules in `schema.sql`.
 
+## Install it on a phone (no app store, free)
+
+Open the site link on the phone:
+- **iPhone:** in **Safari**, tap Share, then **Add to Home Screen**.
+- **Android:** in **Chrome**, tap the menu, then **Install app** (or **Add to Home screen**).
+
+It then opens full-screen with its own icon, like a normal app, and updates automatically.
+
 ## Good to know
 
 - **No password reset** (there is no email). A forgotten password means a new account.
