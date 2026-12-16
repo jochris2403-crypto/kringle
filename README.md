@@ -1,4 +1,4 @@
-# Kringle — Secret Santa Tasks
+# Secret Elf — Secret Santa Tasks
 
 A minimal, Christmas-themed web app for groups. Create or join rooms, give each other tasks anonymously, chat, and get notified. Works on phone and desktop.
 
@@ -43,7 +43,7 @@ Open a second private window and create a second account to try tasks, notificat
 
 ## Put it on GitHub Pages (free)
 
-1. Push this folder to a GitHub repository (the `kringle` folder as the repo root, or adjust the workflow path).
+1. Push this folder to a GitHub repository (this folder as the repo root, or adjust the workflow path).
 2. Repository **Settings → Pages → Source: GitHub Actions**.
 3. **Settings → Secrets and variables → Actions → New repository secret**: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 4. Push to `main`. `.github/workflows/deploy.yml` builds and publishes the site.

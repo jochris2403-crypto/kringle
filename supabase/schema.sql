@@ -1,4 +1,4 @@
--- Kringle database schema for Supabase (free tier).
+-- Secret Elf database schema for Supabase (free tier).
 -- Run this whole file once in: Supabase dashboard -> SQL Editor -> New query -> Run.
 -- Also set: Authentication -> Sign In / Providers -> Email: keep it enabled and turn OFF "Confirm email".
 -- (Players sign in with a username + password; the app turns the username into a private

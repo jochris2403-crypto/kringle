@@ -48,7 +48,7 @@ export default function App() {
       <main className="center-page"><div className="card signin">
         <Logo size={48} />
         <h1 className="serif big">Almost there</h1>
-        <p className="muted">Kringle needs its Supabase keys. Copy <code>.env.example</code> to <code>.env</code>, fill in the two values, and restart. The README has the steps.</p>
+        <p className="muted">Secret Elf needs its Supabase keys. Copy <code>.env.example</code> to <code>.env</code>, fill in the two values, and restart. The README has the steps.</p>
       </div></main>
     )
   }
@@ -65,7 +65,7 @@ export default function App() {
         <>
           <header className="topbar">
             <button className="brand" onClick={() => setView({ name: 'home' })} aria-label="Go to my rooms">
-              <Logo /><span className="serif">Kringle</span>
+              <Logo /><span className="serif">Secret Elf</span>
             </button>
             <div className="grow" />
             <button className="bell" onClick={goBell} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
