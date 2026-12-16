@@ -50,11 +50,12 @@ function TaskForm({ roomId, others, flash, onDone }) {
   )
 }
 
-function Tasks({ me, roomId, members, flash }) {
+function Tasks({ me, roomId, members, flash, focusTask, onFocused }) {
   const [tasks, setTasks] = useState(null)
   const [given, setGiven] = useState(new Set())
   const [filter, setFilter] = useState('all')
   const [sheet, setSheet] = useState(false)
+  const [hl, setHl] = useState(null)
 
   const load = useCallback(async () => {
     const [t, g] = await Promise.all([
@@ -66,6 +67,15 @@ function Tasks({ me, roomId, members, flash }) {
   }, [roomId])
   useEffect(() => { load() }, [load])
   useLive('tasks-' + roomId, [{ table: 'tasks', filter: `room_id=eq.${roomId}` }], load)
+
+  // Opened from a notification: show every task, scroll to that one and highlight it briefly.
+  useEffect(() => {
+    if (!focusTask || !tasks) return
+    setFilter('all'); setHl(focusTask)
+    setTimeout(() => { const el = document.getElementById('task-' + focusTask); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 120)
+    setTimeout(() => setHl(null), 3200)
+    onFocused && onFocused()
+  }, [focusTask, tasks])
 
   const nameOf = (id) => members.find((m) => m.id === id)?.name || 'someone'
   const others = members.filter((m) => m.id !== me.id)
@@ -105,7 +115,7 @@ function Tasks({ me, roomId, members, flash }) {
         const mineBy = given.has(t.id)
         const stripe = t.done ? 'var(--pine)' : mineTo ? 'var(--berry)' : 'var(--gold)'
         return (
-          <article key={t.id} className="card task" style={{ boxShadow: `inset 4px 0 0 ${stripe}` }}>
+          <article key={t.id} id={'task-' + t.id} className={'card task' + (hl === t.id ? ' hl' : '')} style={{ boxShadow: `inset 4px 0 0 ${stripe}` }}>
             <div className="row between wrap">
               <span className={'chip ' + (t.done ? 'green' : 'gold')}>{t.done ? 'Completed' : 'Open'}</span>
               {mineTo ? <span className="tag">For you</span> : mineBy ? <span className="tag">Given by you</span> : null}
@@ -171,7 +181,7 @@ function Chat({ me, roomId }) {
   )
 }
 
-export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, unread, reloadNotifs }) {
+export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, unread, reloadNotifs, onOpenNotif, focusTask, onFocused }) {
   const [room, setRoom] = useState(null)
   const [members, setMembers] = useState([])
   const leaveRef = useRef(onLeave)
@@ -240,9 +250,9 @@ export default function Room({ me, roomId, tab, setTab, onLeave, flash, notifs, 
 
       <div className="room-body">
         <div className="room-main stack">
-          {tab === 'tasks' && <Tasks me={me} roomId={roomId} members={members} flash={flash} />}
+          {tab === 'tasks' && <Tasks me={me} roomId={roomId} members={members} flash={flash} focusTask={focusTask} onFocused={onFocused} />}
           {tab === 'chat' && <Chat me={me} roomId={roomId} />}
-          {tab === 'alerts' && <Alerts notifs={notifs} reload={reloadNotifs} />}
+          {tab === 'alerts' && <Alerts notifs={notifs} reload={reloadNotifs} onOpen={onOpenNotif} />}
         </div>
         <aside className="room-side stack">
           <section className="card">

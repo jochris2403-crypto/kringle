@@ -94,6 +94,10 @@ h2.serif{font-size:20px}
 .chat-form{gap:10px}.send{width:48px;padding:0;flex:none}
 /* notifications */
 .notif{display:flex;gap:12px;padding:14px 16px}
+.notif-btn{width:100%;text-align:left;color:inherit;font:inherit;align-items:flex-start}.notif-btn:hover{border-color:var(--pine)}
+.open-hint{color:var(--pine);font-weight:600;margin-top:4px}
+.task{scroll-margin-top:80px;transition:outline-color .6s,background .6s;outline:3px solid transparent;outline-offset:2px}
+.task.hl{outline-color:var(--gold);background:#FFFBEF}
 .dot-icon{width:32px;height:32px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center}
 .dot-icon.ok{background:#E3EFE8;color:var(--pine)}.dot-icon.new{background:#F7E1E2;color:var(--berry-dk)}
 .unread-dot{margin-top:6px;width:8px;height:8px;border-radius:4px;background:var(--berry);flex:none}

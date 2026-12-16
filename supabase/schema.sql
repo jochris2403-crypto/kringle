@@ -65,6 +65,7 @@ create table notifications (
   id bigint generated always as identity primary key,
   user_id uuid not null references profiles(id) on delete cascade,
   room_id uuid references rooms(id) on delete cascade,
+  task_id uuid references tasks(id) on delete cascade,
   kind text not null check (kind in ('new_task', 'task_done')),
   body text not null,
   read boolean not null default false,
@@ -190,8 +191,8 @@ begin
   if char_length(p_title) < 1 or char_length(p_title) > 120 then raise exception 'Write a task of up to 120 characters.'; end if;
   insert into tasks (room_id, receiver_id, title) values (p_room, p_receiver, p_title) returning id into v_id;
   insert into task_givers (task_id, giver_id) values (v_id, auth.uid());
-  insert into notifications (user_id, room_id, kind, body)
-    values (p_receiver, p_room, 'new_task', 'A secret giver sent you: “' || p_title || '”.');
+  insert into notifications (user_id, room_id, task_id, kind, body)
+    values (p_receiver, p_room, v_id, 'new_task', 'A secret giver sent you: “' || p_title || '”.');
   return v_id;
 end $$;
 
@@ -206,8 +207,8 @@ begin
   select giver_id into v_giver from task_givers where task_id = p_task;
   select coalesce(display_name, username::text) into v_name from profiles where id = auth.uid();
   if v_giver is not null then
-    insert into notifications (user_id, room_id, kind, body)
-      values (v_giver, v_task.room_id, 'task_done', v_name || ' finished your task: “' || v_task.title || '”.');
+    insert into notifications (user_id, room_id, task_id, kind, body)
+      values (v_giver, v_task.room_id, p_task, 'task_done', v_name || ' finished your task: “' || v_task.title || '”.');
   end if;
 end $$;
 

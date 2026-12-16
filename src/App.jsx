@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, configured, useLive, captureInvite, getInvite, clearInvite } from './lib.js'
-import { Logo, Icon } from './ui.jsx'
+import { Logo, Icon, Sheet } from './ui.jsx'
 import SignIn from './SignIn.jsx'
 import Home from './Home.jsx'
 import Room from './Room.jsx'
@@ -18,6 +18,7 @@ export default function App() {
   const timer = useRef()
   const [invite, setInvite] = useState(getInvite())
   const joining = useRef(false)
+  const [confirmOut, setConfirmOut] = useState(false)
 
   const flash = useCallback((m) => {
     setToast(m); clearTimeout(timer.current)
@@ -64,8 +65,14 @@ export default function App() {
     })()
   }, [invite, me, flash])
 
+  async function openNotif(n) {
+    if (!n.read) { await supabase.from('notifications').update({ read: true }).eq('id', n.id); loadNotifs() }
+    if (n.room_id) setView({ name: 'room', roomId: n.room_id, tab: 'tasks', focusTask: n.task_id || null })
+  }
+
   async function signOut() {
     await supabase.auth.signOut()
+    setConfirmOut(false)
     setMe(null); setNotifs([]); setView({ name: 'home' })
   }
 
@@ -100,20 +107,30 @@ export default function App() {
             </button>
             <div className="userchip">
               <span>{me.display_name}</span>
-              <button onClick={signOut} aria-label="Sign out"><Icon name="leave" size={16} /></button>
+              <button onClick={() => setConfirmOut(true)} aria-label="Log out"><Icon name="leave" size={16} /></button>
             </div>
           </header>
 
           {view.name === 'home' && <Home me={me} onOpen={(id) => setView({ name: 'room', roomId: id, tab: 'tasks' })} flash={flash} />}
           {view.name === 'alerts' && (
             <main className="page"><button className="back-link" onClick={() => setView({ name: 'home' })}><Icon name="back" size={18} /> Back</button>
-              <Alerts notifs={notifs} reload={loadNotifs} /></main>
+              <Alerts notifs={notifs} reload={loadNotifs} onOpen={openNotif} /></main>
           )}
           {inRoom && (
             <Room key={view.roomId} me={me} roomId={view.roomId} tab={view.tab} setTab={(tab) => setView({ ...view, tab })}
-              onLeave={() => setView({ name: 'home' })} flash={flash} notifs={notifs} unread={unread} reloadNotifs={loadNotifs} />
+              onLeave={() => setView({ name: 'home' })} flash={flash} notifs={notifs} unread={unread} reloadNotifs={loadNotifs}
+              onOpenNotif={openNotif} focusTask={view.focusTask} onFocused={() => setView((v) => ({ ...v, focusTask: null }))} />
           )}
         </>
+      )}
+      {confirmOut && (
+        <Sheet title="Log out?" onClose={() => setConfirmOut(false)}>
+          <p className="muted">You will need your username and password to sign back in.</p>
+          <div className="row" style={{ gap: 10 }}>
+            <button className="btn outline" style={{ flex: 1 }} onClick={() => setConfirmOut(false)}>Stay signed in</button>
+            <button className="btn berry" style={{ flex: 1 }} onClick={signOut}>Log out</button>
+          </div>
+        </Sheet>
       )}
       <div className="toast-wrap" role="status" aria-live="polite">{toast && <div className="toast">{toast}</div>}</div>
     </>
